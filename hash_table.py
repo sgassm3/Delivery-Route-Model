@@ -1,110 +1,93 @@
+from typing import Any, Iterator, List, Optional
+
+
 class HashTable:
-    # Part A Custom hash table with bucket chaining and key-value pairs
-    # key = package_id   value = Package object
-    def __init__(self, initial_capacity=40):
-        # Create hash table with 40 for now empty buckets
+    """Custom chained hash table supporting dynamic resizing and O(1) average lookup."""
 
-        self.table = []
+    LOAD_FACTOR_THRESHOLD = 0.75
 
-        for _ in range(initial_capacity):
-            self.table.append([])
+    def __init__(self, initial_capacity: int = 40) -> None:
+        if initial_capacity <= 0:
+            raise ValueError("Initial capacity must be a positive integer.")
+        self.table: List[List[List[Any]]] = [[] for _ in range(initial_capacity)]
+        self._size: int = 0
 
+    def _bucket_index(self, key: Any) -> int:
+        return hash(key) % len(self.table)
 
-    def insert(self, key, item):
-    # Inserts a package into the hash table
+    def _resize(self) -> None:
+        """Double bucket capacity and rehash all existing entries."""
+        old_buckets = self.table
+        self.table = [[] for _ in range(len(old_buckets) * 2)]
+        self._size = 0
 
-        # get bucket list where this item will go
-        bucket_index = hash(key) % len(self.table)
+        for bucket in old_buckets:
+            for key, item in bucket:
+                self.insert(key, item)
 
-        bucket = self.table[bucket_index]
+    def insert(self, key: Any, item: Any) -> bool:
+        """Insert a key-value pair or update the value if the key already exists."""
+        bucket = self.table[self._bucket_index(key)]
 
-        # If key already exists we replace the value
         for pair in bucket:
-            stored_key = pair[0]
-            if stored_key == key:
+            if pair[0] == key:
                 pair[1] = item
                 return True
 
-        # Insert item into bucket
-        bucket.append((key, item))
+        bucket.append([key, item])
+        self._size += 1
+
+        if self._size / len(self.table) > self.LOAD_FACTOR_THRESHOLD:
+            self._resize()
 
         return True
 
-    def lookup(self, key):
-    #  Part B Retrieve package using key(package_id)
+    def lookup(self, key: Any) -> Optional[Any]:
+        """Retrieve the value associated with key, or None if not found."""
+        bucket = self.table[self._bucket_index(key)]
 
-        # get bucket list according to the key
-        bucket_index = hash(key) % len(self.table)
-        bucket = self.table[bucket_index]
-
-        # Searches and returns Package object if found
-        for pair in bucket:
-            stored_key = pair[0]
+        for stored_key, item in bucket:
             if stored_key == key:
-                return pair[1]
+                return item
 
-        # if nothing is found return none
         return None
 
-    def remove(self, key):
-    # Remove package from hash table
+    def remove(self, key: Any) -> bool:
+        """Remove a key-value pair from the hash table. Returns True if removed."""
+        bucket = self.table[self._bucket_index(key)]
 
-        # get bucket_list where removal will be
-        bucket_index = hash(key) % len(self.table)
-        bucket = self.table[bucket_index]
-
-        # searches and removes Package object if found
-        for pair in bucket:
+        for index, pair in enumerate(bucket):
             if pair[0] == key:
-                bucket.remove(pair)
-                return True # successful removal
+                bucket.pop(index)
+                self._size -= 1
+                return True
 
-        # if no object found return false
         return False
 
-    def update(self, key, item):
-    # Updates existing package
+    def update(self, key: Any, item: Any) -> bool:
+        """Update an existing key's value or insert it if absent."""
+        return self.insert(key, item)
 
-        return  self.insert(key, item)
+    def all_packages(self) -> List[Any]:
+        """Return a list of all stored values across all buckets."""
+        return [item for bucket in self.table for _, item in bucket]
 
-    def all_packages(self):
-    # Returns a list containing every package in the hash table
+    def __contains__(self, key: Any) -> bool:
+        return self.lookup(key) is not None
 
-        # Initialize list, for now empty
-        packages = []
+    def __len__(self) -> int:
+        return self._size
 
-        # adds remaining packages into list
+    def __iter__(self) -> Iterator[Any]:
         for bucket in self.table:
-            for pair in bucket:
-                packages.append(pair[1])
+            for _, item in bucket:
+                yield item
 
-        return packages
-
-    def __len__(self):
-    # Returns count of total number of packages stored in hash table
-
-        count = 0
-
-        # Counts Package objects
-        for bucket in self.table:
-            count += len(bucket)
-
-        return count
-
-    def __str__(self):
-    # Displays contents of hash table
-    # *I used this for debugging*
-
-        output = ""
-
+    def __str__(self) -> str:
+        lines = []
         for index, bucket in enumerate(self.table):
-            output += f"Bucket {index}: "
-
-            if len(bucket) == 0:
-                output += "Empty\n"
-            else:
-                output += f"{bucket}\n"
-
-        return output
+            contents = "Empty" if not bucket else str(bucket)
+            lines.append(f"Bucket {index}: {contents}")
+        return "\n".join(lines)
 
 
