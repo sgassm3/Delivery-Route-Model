@@ -109,7 +109,7 @@ def display_menu(
 ) -> None:
     """Run the interactive CLI menu for querying package statuses and fleet mileage."""
     while True:
-        print("\nWGUPS Delivery Routing System")
+        print("\nSGUPS Delivery Routing System")
         print("1. View Single Package Status")
         print("2. View All Packages Status")
         print("3. View Fleet Mileage Summary")
@@ -128,13 +128,13 @@ def display_menu(
             print_all_packages_status(package_hash_table, truck_manifests, query_time)
 
         elif choice == "3":
-            print("\nWGUPS Fleet Mileage Summary")
+            print("\nSGUPS Fleet Mileage Summary")
             for idx, truck in enumerate(trucks, start=1):
                 print(f"Truck {idx} Mileage: {truck.mileage:.2f} miles")
             print(f"Total Mileage:   {total_mileage:.2f} miles\n")
 
         elif choice == "4":
-            print("Exiting WGUPS Delivery Routing System.")
+            print("Exiting SGUPS Delivery Routing System.")
             break
 
         else:
@@ -143,7 +143,7 @@ def display_menu(
 
 def main() -> None:
     package_hash_table = HashTable()
-    load_packages("WGUPS_Package_File.csv", package_hash_table)
+    load_packages("SGUPS_Package_File.csv", package_hash_table)
 
     # Apply mid-route address correction for Package 9 (effective 10:20 AM)
     package_9 = package_hash_table.lookup(9)
@@ -154,7 +154,7 @@ def main() -> None:
         package_9.address = package_9.corrected_address
         package_9.zip_code = package_9.corrected_zip
 
-    load_distance_matrix("WGUPS_Distance_Table.csv")
+    load_distance_matrix("SGUPS_Distance_Table.csv")
 
     # Configure truck departure times (Driver 1 completes Truck 1 before departing with Truck 3)
     truck1_departure = datetime.strptime("08:00 AM", TIME_FORMAT)
